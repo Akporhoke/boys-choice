@@ -11,7 +11,7 @@ const express = require('express');
 const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg; codecs=opus', wav: 'audio/wav', webm: 'audio/webm' };   // what the audio room accepts, by file ending
 
 const SPEECH_MS = 15000;                               // time each winner gets for a speech
-const EMOJIS = ['🔥', '😂', '💀', '👏', '😭', '🤯'];  // the reaction buttons
+const EMOJIS = ['🔥', '😂', '🖕', '👏', '😭', '🤯'];  // the reaction buttons
 const DEFAULT_ADS = [                                  // fake sponsors, the host can edit these
   "This award is brought to you by the Free Data Foundation: because someone always types 'share me sub'.",
   'Sponsored by the Reply Fast Initiative: turning group chat ghosts into humans since 2026.',
