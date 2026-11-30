@@ -33,6 +33,7 @@ details{border:1px solid var(--gold-d);border-radius:10px;padding:.4rem .8rem;ma
       <div class="two"><button class="btn ghost" id="back" type="button">Back</button><button class="btn ghost" id="start" type="button">Start the show</button></div>
       <label for="jump">Jump to a step</label><select id="jump"></select>
       <div class="two"><button class="btn ghost" id="go" type="button">Go to it</button><button class="btn ghost" id="pre" type="button">Back to red carpet</button></div>
+      <button class="btn ghost" id="skipIntro" type="button" style="width:100%;margin:.4rem 0">Skip the nominee animation</button>
       <p style="font-size:.85rem;opacity:.8">Tip: on a computer, the right arrow or space bar also means NEXT.</p>
       <p><a href="/stage.html" target="_blank" style="color:var(--gold)">Open the big screen</a> | <a href="/show.html" target="_blank" style="color:var(--gold)">Open the phone view</a></p>
     </section>
@@ -150,6 +151,7 @@ $('open').onclick = async () => {
   key = $('k').value; say('');
   try { const i = await api('/api/show/admin', null, key); $('ctl').hidden = false; paint(i); fillSettings(i); clearInterval(timer); timer = setInterval(refresh, 4000); } catch (e) { say(e.message); }
 };
+$('skipIntro').onclick = () => act({ action: 'skipintro' });
 $('stopAudio').onclick = () => act({ action: 'stop' });
 $('reactBtn').onclick = () => act({ action: 'reactions', on: !(info && info.reactionsOn) });
 $('autolink').onclick = async () => { try { const r = await call({ action: 'autolink' }); $('linkmsg').textContent = ` Linked ${r.linked}.`; await refresh(); } catch (e) { say(e.message); } };

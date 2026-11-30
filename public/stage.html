@@ -12,7 +12,8 @@ main{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 body.stage .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:1.2vh;margin-top:1.5vh}
 body.stage .grid figure{width:calc(min(var(--s, 24vh), 88vw / var(--c, 4)))}
 body.stage .grid figcaption{font-size:max(.8rem,2.4vh)}
-body.stage .winrow figure{width:min(26vh,70vw)}main{padding:1rem 1rem 3rem}
+body.stage .winrow figure{width:min(26vh,70vw)}
+body.stage .spotlight{min-height:78vh}body.stage .sp-fig{width:min(34vh,60vw)}body.stage .sp-name{font-size:min(9vh,7vw)}main{padding:1rem 1rem 3rem}
 body.stage .bar{display:none}                        /* the vote bars are on the phones; the TV keeps it clean */
 body.stage .step{padding:0}body.stage .step h1{font-size:min(9vh,6vw)}body.stage .step h2{font-size:min(7vh,5vw)}
 body.stage .slide{height:56vh}
@@ -22,9 +23,6 @@ body.stage .slide{height:56vh}
 #gate{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;background:var(--ink);text-align:center;padding:2rem}
 #gate[hidden]{display:none}
 .tools{position:fixed;top:.6rem;right:.8rem;z-index:30;display:flex;gap:.5rem}.tools button{padding:.4rem .9rem;font-size:.7rem}
-#float{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
-.fl{position:absolute;bottom:-3rem;font-size:2.4rem;animation:rise 4.2s ease-out forwards}
-@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translateY(-105vh) scale(1.3);opacity:0}}
 #bingo{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;padding:1.2rem 2.5rem;border:3px solid var(--gold);border-radius:20px;background:rgba(10,2,3,.95);font:700 2.6rem "Cormorant Garamond",serif;color:var(--gold);text-align:center;box-shadow:0 0 60px rgba(232,207,154,.6)}
 #bingo[hidden]{display:none}
 </style></head>
@@ -32,7 +30,7 @@ body.stage .slide{height:56vh}
 <div id="gate"><h1 style="font-size:3rem">The Big Screen</h1><p>Open this on the TV or projector. Tap once to turn the sound on.</p><button class="btn" id="go" type="button">Start the big screen</button></div>
 <div class="tools"><button class="btn ghost" id="snd" type="button">Sound: on</button><button class="btn ghost" id="fs" type="button">Fullscreen</button></div>
 <main><div id="app"></div></main>
-<div id="float" aria-hidden="true"></div><div id="bingo" hidden role="status"></div>
+<div id="float" aria-hidden="true"></div><div id="bingo" hidden role="status"></div><div class="now" id="now" hidden role="status"></div>
 <div class="hud"><span><span class="dot" id="dot"></span><span id="status">connecting</span></span><span id="join"></span><span><b id="step"></b></span></div>
 <script src="sfx.js"></script><script src="showcore.js"></script>
 <script>
@@ -40,7 +38,7 @@ $('join').textContent = 'Join on your phone: ' + location.host + '/show.html';
 let cur = null, sig = '', prevIdx = -1, prevPhase = '';
 
 // Sounds for each kind of step (only on the big screen, so a room full of phones stays quiet)
-const hooks = { onTick: () => SFX.tick(), onTimeUp: () => SFX.playoff() };
+const hooks = { onTick: () => SFX.tick(), onTimeUp: () => SFX.playoff(), onSpot: () => { SFX.whoosh(); SFX.ding(); } };   // onSpot: a whoosh and a chime for every nominee in the spotlight
 function sounds(S) {
   const T = S.step.type, fresh = S.idx !== prevIdx || S.phase !== prevPhase;
   if (!fresh) return;
@@ -67,15 +65,19 @@ function draw(S) {
 }
 
 // Reactions float up the screen; BINGO shows a banner
+const clip = new Audio();                            // the audio room: a recorded speech, played when the host presses Play
 function onEvent(kind, data) {
-  if (kind === 'react') {
-    Object.entries(data).forEach(([emoji, n]) => { for (let i = 0; i < Math.min(n, 12); i++) { const s = el('span', emoji, 'fl'); s.style.left = (5 + Math.random() * 90) + '%'; s.style.animationDelay = (Math.random() * 0.4) + 's'; $('float').append(s); setTimeout(() => s.remove(), 4800); } });
-  } else if (kind === 'bingo') {
+  if (kind === 'react') fly(data, 70);                // everyone's reactions, 10 emojis each plus "Alice reacted"
+  else if (kind === 'bingo') {
     const b = $('bingo'); b.textContent = `BINGO! ${data.name}`; b.hidden = false; SFX.bingo(); confetti(); setTimeout(() => { b.hidden = true; }, 4500);
+  } else if (kind === 'audio') {
+    const n = $('now');
+    if (data.action === 'play') { clip.pause(); clip.src = '/api/show/audio/' + data.id; clip.muted = !SFX.on; clip.play().catch(() => {}); n.textContent = `Now playing: ${data.nominee || data.label}${data.cat ? ' (' + data.cat + ')' : ''}`; n.hidden = false; clip.onended = () => { n.hidden = true; }; }
+    else { clip.pause(); n.hidden = true; }
   }
 }
 
-$('go').onclick = () => { SFX.unlock(); SFX.set(true); $('gate').hidden = true; connect('stage', draw, onEvent, (ok) => { $('dot').classList.toggle('on', ok); $('status').textContent = ok ? 'live' : 'reconnecting'; }); };
+$('go').onclick = () => { SFX.unlock(); SFX.set(true); $('gate').hidden = true; connect('stage', draw, onEvent, (ok) => { $('dot').classList.toggle('on', ok); $('status').textContent = ok ? 'live' : 'reconnecting'; });  };
 $('snd').onclick = () => { SFX.set(!SFX.on); $('snd').textContent = 'Sound: ' + (SFX.on ? 'on' : 'off'); };
 $('fs').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
 </script></body></html>

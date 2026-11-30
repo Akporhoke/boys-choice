@@ -128,6 +128,42 @@ async function load() {
     };
     out.append(qCount, qList, addQ, saveQ, qMsg);
 
+    // ===== Meet the boys: a nickname, a short bio and a photo for each person. Shown on the results page and at /meet.html. =====
+    const people = await call('/api/admin/profiles');
+    out.append(el('h3', 'Meet the boys'));
+    out.append(el('p', 'Write a nickname and a short bio for each person and upload a photo. With no photo, their nomination picture is used. Visitors see these cards on the results page and at /meet.html.'));
+    const meetBox = el('details'); meetBox.append(el('summary', `Edit the cards (${people.length} people)`));
+    // shrinks the chosen picture to a 600 px square JPEG here in the browser, so uploads are small and quick
+    const squarePhoto = async (file) => {
+      const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height), cv = document.createElement('canvas'); cv.width = cv.height = 600;
+      cv.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 600, 600);
+      return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
+    };
+    people.forEach((p) => {
+      const row = el('div'); row.style.cssText = 'padding:.9rem 0;border-top:1px solid rgba(232,207,154,.25);overflow:hidden';
+      const img = el('img'); img.src = p.photo; img.alt = ''; img.style.cssText = 'width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--gold-d);float:left;margin:0 .8rem .4rem 0';
+      const head = el('div'); head.append(el('b', p.name), el('div', p.cats.join(', '))); head.lastChild.style.cssText = 'font-size:.8rem;opacity:.8';
+      const nick = el('input'), bio = el('textarea'), file = el('input'), msg = el('span');
+      nick.maxLength = 60; nick.value = p.nick; nick.placeholder = `Nickname (now: ${p.tag || 'none'})`; nick.setAttribute('aria-label', `Nickname for ${p.name}`); nick.style.margin = '.4rem 0';
+      bio.maxLength = 280; bio.value = p.bio; bio.rows = 3; bio.placeholder = 'A short bio or funny fact (up to 280 letters)'; bio.setAttribute('aria-label', `Bio for ${p.name}`);
+      file.type = 'file'; file.accept = 'image/*'; file.setAttribute('aria-label', `Photo for ${p.name}`); file.style.cssText = 'margin:.5rem 0;font-size:.85rem';
+      const save = el('button', 'Save text', 'go'), rm = el('button', 'Remove my photo', 'ghost'); save.style.marginRight = '.5rem';
+      const say = (t, good) => { msg.textContent = t; msg.style.color = good ? 'var(--gold)' : '#ffb4a8'; };
+      save.onclick = async () => { try { await call('/api/admin/profile', { id: p.id, nick: nick.value, bio: bio.value }); say(' Saved.', true); } catch (e) { say(' ' + e.message); } };
+      rm.onclick = async () => { try { await call('/api/admin/profile', { id: p.id, nick: nick.value, bio: bio.value, removePhoto: true }); img.src = `/img/${p.id}.jpg`; say(' Photo removed.', true); } catch (e) { say(' ' + e.message); } };
+      file.onchange = async () => {
+        if (!file.files[0]) return; say(' Uploading...', true);
+        try {
+          const blob = await squarePhoto(file.files[0]);
+          const r = await fetch('/api/admin/profile-photo?id=' + encodeURIComponent(p.id), { method: 'POST', headers: { 'x-admin-key': $('k').value, 'Content-Type': 'application/octet-stream' }, body: blob });
+          const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Upload failed.');
+          img.src = URL.createObjectURL(blob); say(' Photo saved.', true);
+        } catch (e) { say(' ' + e.message); }
+      };
+      row.append(img, head, nick, bio, file, el('br'), save, rm, msg); meetBox.append(row);
+    });
+    out.append(meetBox);
+
     // Registered names: the admin sees WHO voted, never WHAT they picked
     out.append(el('h3', 'Registered voters'));
     if (!d.people.length) out.append(el('p', 'Nobody has voted yet.'));

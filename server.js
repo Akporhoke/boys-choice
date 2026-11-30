@@ -167,6 +167,9 @@ const tally = (votes) => categories.map((c) => ({
 const show = require('./show-routes')(app, { adminOk, load, categories, tally, saveSettings, limit,
   showDoc: store.doc('show', {}), audio: store.audio, votingState, storageMode: store.mode, publicDir: path.join(__dirname, 'public') });
 
+// NEW: "Meet the boys" (photo + nickname + bio for each person, edited in the admin panel).
+require('./meet-routes')(app, { adminOk, categories, store });
+
 // Admin results: needs the admin key. Also lists voter NAMES (never their picks).
 app.get('/api/results', limit, (req, res) => {
   if (!adminOk(req)) return res.status(401).json({ error: 'Wrong admin key.' });

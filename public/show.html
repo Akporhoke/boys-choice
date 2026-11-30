@@ -72,7 +72,7 @@ document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { t
 // ---- the Show tab follows the host. Everything else is yours. ----
 const hooks = {
   caption: (text) => api('/api/show/caption', { token, text }), vote: (id) => api('/api/show/capvote', { token, id }),
-  cert: (w, c) => shareCert(w, c), onTick: () => SFX.tick(), onTimeUp: () => SFX.playoff(),
+  cert: (w, c) => shareCert(w, c), onTick: () => SFX.tick(), onTimeUp: () => SFX.playoff(), onSpot: () => { SFX.whoosh(); SFX.ding(); },
 };
 function paint(force) {
   if (!S || !(me.checkedIn || me.viewer)) return;

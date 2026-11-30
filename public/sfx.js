@@ -163,6 +163,7 @@ const SFX = (() => {
     whoosh() { if (!on) return; const c = ready(); whoosh(c, bus.input, c.currentTime, 1.2, 300, 2400, 0.14); },
     jingle() { if (!on) return; const c = ready(), t = c.currentTime + 0.05; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(c, bus.input, t + i * 0.11, f, 0.1, 2.4)); },
     bingo() { if (!on) return; const c = ready(), t = c.currentTime + 0.02; [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => bell(c, bus.input, t + i * 0.06, f, 0.12, 2)); },
+    ding() { if (!on) return; const c = ready(), t = c.currentTime + 0.02; bell(c, bus.input, t, 880, 0.12, 2.2); bell(c, bus.input, t + 0.09, 1318.5, 0.1, 2.2); },   // a soft two-note chime for each nominee
     tick() { if (!on) return; const c = ready(); tick(c, bus.input, c.currentTime, 0.5); },
     welcome() { if (!on) return; const c = ready(), t = c.currentTime + 0.05; choir(c, bus.input, t, 6, [146.83, 220, 293.66, 369.99], 0.4); [587.33, 739.99, 880, 1174.66].forEach((f, i) => bell(c, bus.input, t + 0.2 + i * 0.2, f, 0.1, 3)); },
   };

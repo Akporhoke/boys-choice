@@ -11,8 +11,8 @@ const crypto = require('crypto');
 module.exports = async function createStore(dataDir) {
   const uri = (process.env.MONGODB_URI || '').trim();
   const cache = { votes: [], docs: {} };                 // the in-memory copy
-  let votesCol = null, docsCol = null, audioCol = null, client = null, chain = Promise.resolve();
-  let audioMeta = [];                                    // list of audio clips (without the sound itself)
+  let votesCol = null, docsCol = null, audioCol = null, photoCol = null, client = null, chain = Promise.resolve();
+  let audioMeta = [], photoMeta = [];                                    // list of audio clips (without the sound itself)
 
   // files: only used in test mode, and to copy old data in the very first time MongoDB is empty
   const file = (n) => path.join(dataDir, n + '.json');
@@ -28,7 +28,8 @@ module.exports = async function createStore(dataDir) {
     try { await client.connect(); }                      // fails if the address, password or network access is wrong
     catch (e) { throw new Error('Could not connect to MongoDB: ' + e.message); }
     const db = client.db(process.env.MONGODB_DB || 'boyschoice');
-    votesCol = db.collection('votes'); docsCol = db.collection('docs'); audioCol = db.collection('audio');
+    votesCol = db.collection('votes'); docsCol = db.collection('docs'); audioCol = db.collection('audio'); photoCol = db.collection('photos');
+    photoMeta = (await photoCol.find({}, { projection: { data: 0 } }).toArray()).map(({ _id, ...m }) => ({ id: _id, ...m }));
     audioMeta = (await audioCol.find({}, { projection: { data: 0 } }).toArray()).map(({ _id, ...m }) => ({ id: _id, ...m }));
     await votesCol.createIndex({ name: 1 }, { unique: true });          // one ballot per name, enforced by the database
     cache.votes = (await votesCol.find({}).toArray()).map(fromDoc).sort((a, b) => String(a.at).localeCompare(String(b.at)));
@@ -43,7 +44,7 @@ module.exports = async function createStore(dataDir) {
     }
     console.log(`MongoDB connected: ${cache.votes.length} votes loaded.`);
   } else {
-    cache.votes = readFile('votes', []); audioMeta = readFile('audio-index', []);
+    cache.votes = readFile('votes', []); audioMeta = readFile('audio-index', []); photoMeta = readFile('photos-index', []);
     console.warn('WARNING: MONGODB_URI is not set. Data is saved in files, which Render wipes on every update.');
   }
 
@@ -96,6 +97,34 @@ module.exports = async function createStore(dataDir) {
     },
   };
 
+  // ---- photos for "Meet the boys": ONE photo per person id; uploading again replaces it ----
+  const photoDir = path.join(dataDir, 'photos'), photoCache = new Map();
+  const photos = {
+    list: () => photoMeta,
+    async put(id, buf, type) {
+      const rec = { type, size: buf.length, at: new Date().toISOString() };
+      if (photoCol) await photoCol.replaceOne({ _id: id }, { _id: id, ...rec, data: buf }, { upsert: true });
+      else { fs.mkdirSync(photoDir, { recursive: true }); fs.writeFileSync(path.join(photoDir, id + '.bin'), buf); }
+      photoMeta = photoMeta.filter((m) => m.id !== id); photoMeta.push({ id, ...rec }); photoCache.delete(id);
+      if (!photoCol) writeFile('photos-index', photoMeta);
+    },
+    async get(id) {
+      const meta = photoMeta.find((m) => m.id === id); if (!meta) return null;
+      if (photoCache.has(id)) return { buf: photoCache.get(id), meta };
+      let buf;
+      if (photoCol) { const d = await photoCol.findOne({ _id: id }); if (!d) return null; const b = d.data.buffer; buf = Buffer.from(b.subarray(0, d.data.position ?? b.length)); }
+      else buf = fs.readFileSync(path.join(photoDir, id + '.bin'));
+      if (photoCache.size > 60) photoCache.delete(photoCache.keys().next().value);
+      photoCache.set(id, buf); return { buf, meta };
+    },
+    async remove(id) {
+      if (!photoMeta.some((m) => m.id === id)) return false;
+      if (photoCol) await photoCol.deleteOne({ _id: id }); else { try { fs.unlinkSync(path.join(photoDir, id + '.bin')); } catch {} }
+      photoMeta = photoMeta.filter((m) => m.id !== id); photoCache.delete(id); if (!photoCol) writeFile('photos-index', photoMeta);
+      return true;
+    },
+  };
+
   // A "doc" is one small named JSON value: settings, feedback, quiz questions, live-show data.
   function doc(name, fallback) {
     if (!(name in cache.docs)) cache.docs[name] = readFile(name, fallback);
@@ -111,5 +140,5 @@ module.exports = async function createStore(dataDir) {
     };
   }
 
-  return { mode: uri ? 'mongodb' : 'files', votes, doc, audio, async close() { await chain; if (client) await client.close(); } };
+  return { mode: uri ? 'mongodb' : 'files', votes, doc, audio, photos, async close() { await chain; if (client) await client.close(); } };
 };

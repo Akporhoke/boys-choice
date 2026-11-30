@@ -87,7 +87,8 @@ module.exports = function mountShow(app, ctx) {
   const view = (st) => {
     const cat = st.cat && categories.find((c) => c.id === st.cat);
     switch (st.type) {
-      case 'intro': return { type: 'intro', cat: { id: cat.id, name: cat.name, info: cat.info || '', nominees: cat.nominees.map(slim) } };
+      case 'intro': return { type: 'intro', startedAt: S.startedAt, dur: cat.nominees.length <= 6 ? 4500 : 2600,   // each nominee gets a spotlight; screens work out which one from the clock
+        cat: { id: cat.id, name: cat.name, info: cat.info || '', nominees: cat.nominees.map(slim) } };
       case 'envelope': return { type: 'envelope', cat: { id: cat.id, name: cat.name } };
       case 'winner': { const r = resultOf(st.cat); return { type: 'winner', cat: { id: cat.id, name: cat.name },
         winners: r.winners.map((n) => ({ ...slim(n), votes: n.votes, roast: roastFor(n), here: hereNow(n.id) })), rows: r.rows.map((n) => ({ name: n.name, votes: n.votes })) }; }
@@ -285,6 +286,7 @@ module.exports = function mountShow(app, ctx) {
         const hits = all.filter((p) => norm(p.name) === norm(g.name) || norm(p.name).split(' ')[0] === norm(g.name)); if (hits.length === 1) { S.links[t] = hits[0].id; n++; } });
       linksV++; save(); broadcast(); return res.json({ ok: true, linked: n });
     } else if (b.action === 'reactions') S.reactionsOn = !!b.on;
+    else if (b.action === 'skipintro') S.startedAt = Date.now() - 3600000;   // the clock now says "the animation is long over", so every screen jumps to the full line-up
     else if (b.action === 'play') {                      // play a clip on the big screen (and on phones that turned sound on)
       const m = audio.list().find((a) => a.id === b.id); if (!m) return res.status(404).json({ error: 'That clip is gone.' });
       const c = categories.find((x) => x.id === m.cat);

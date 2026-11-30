@@ -44,3 +44,23 @@ button.cap{cursor:pointer}button.cap:hover,button.cap.on{border-color:var(--gold
 .won{margin:.6rem 0;padding:1rem;border:3px solid var(--gold);border-radius:16px;background:linear-gradient(135deg,#3a1013,#1f0a0c);font:700 1.6rem "Cormorant Garamond",serif;color:var(--gold);text-align:center;box-shadow:0 0 40px rgba(232,207,154,.5)}
 .now{position:fixed;left:50%;bottom:3.2rem;transform:translateX(-50%);z-index:45;padding:.7rem 1.4rem;border:2px solid var(--gold);border-radius:999px;background:rgba(10,2,3,.95);color:var(--gold);font-weight:600;max-width:92vw;text-align:center}
 .now[hidden]{display:none}
+
+/* nominee spotlight: the cinematic one-by-one introduction */
+.spotlight{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:min(72vh,680px);overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,rgba(232,207,154,.16),rgba(0,0,0,.6) 70%)}
+.spotlight .beam{position:absolute;top:-20%;left:-60%;width:55%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,231,170,.2),transparent);transform:skewX(-18deg);animation:sweep 4.2s ease-in-out forwards;pointer-events:none}
+@keyframes sweep{to{left:115%}}
+.spotlight .bar{position:absolute;left:0;right:0;height:7%;background:#000;z-index:3}.spotlight .bar.t{top:0}.spotlight .bar.b{bottom:0}
+.spotlight .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none;animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.45}100%{opacity:0}}
+.sp-fig{margin:0;z-index:2;text-align:center;width:min(300px,62vw);animation:pop .8s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.55) rotate(-5deg)}to{opacity:1;transform:none}}
+.sp-zoom{animation:kb 6s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.1)}}
+.sp-name{margin-top:.9rem;font:700 clamp(2rem,9vw,3.6rem)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--gold);text-shadow:0 0 30px rgba(232,207,154,.5)}
+.sp-name span{display:inline-block;opacity:0;animation:letter .55s ease-out forwards}
+@keyframes letter{from{opacity:0;transform:translateY(22px) scale(1.5);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.sp-tag{margin-top:.3rem;font-style:italic;opacity:0;animation:fadein .9s ease-out 1.4s forwards}
+@keyframes fadein{to{opacity:.95}}
+.sp-count{position:relative;z-index:5;margin-top:1.1rem;font-size:.85rem;letter-spacing:.25em;text-transform:uppercase;opacity:.7;text-align:center}.sp-w{display:inline-block;white-space:nowrap}
+.sp-open{padding:3rem 1rem;animation:fadein 1s ease-out both}
+@media(prefers-reduced-motion:reduce){.spotlight *,.sp-fig,.sp-name span,.sp-tag{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}.spotlight .flash,.spotlight .beam{display:none}}

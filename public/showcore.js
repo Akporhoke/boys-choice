@@ -55,9 +55,31 @@ function renderStep(S, role, hooks = {}) {
   }
   if (T === 'open') add(crown(), el('h1', "The Boys' Choice Awards 2026"), el('p', 'Welcome. Find your seat. Phones on silent.'));
   else if (T === 'intro') {
-    add(el('p', 'The nominees for'), el('h1', st.cat.name)); if (st.cat.info) add(el('p', st.cat.info, 'roast'));
-    const g = el('div', undefined, 'grid'), nn = st.cat.nominees.length; g.style.setProperty('--c', nn <= 6 ? nn : Math.ceil(nn / 2)); g.style.setProperty('--s', nn <= 6 ? '24vh' : '16vh');   // --c = nominees per row, so the big screen can size the pictures to fit
-    st.cat.nominees.forEach((n) => { const f = el('figure'); f.append(media(n), el('figcaption', n.name)); g.append(f); }); add(g);
+    // Each nominee gets a cinematic spotlight in turn, then the full line-up appears. Which nominee is on is worked out from the
+    // server's clock (startedAt), so the big screen and every phone show the same one, and the host's Skip makes everyone jump to the line-up.
+    const N = st.cat.nominees, LEAD = 900, holder = el('div'); let shown = -2;
+    const lineup = () => {
+      const w = el('div'); w.append(el('p', 'The nominees for'), el('h1', st.cat.name)); if (st.cat.info) w.append(el('p', st.cat.info, 'roast'));
+      const g = el('div', undefined, 'grid'); g.style.setProperty('--c', N.length <= 6 ? N.length : Math.ceil(N.length / 2)); g.style.setProperty('--s', N.length <= 6 ? '24vh' : '16vh');   // --c, --s: the big screen sizes the pictures to fit
+      N.forEach((n) => { const f = el('figure'); f.append(media(n), el('figcaption', n.name)); g.append(f); }); w.append(g); return w;
+    };
+    const spot = (n, i) => {                          // one nominee in the spotlight: light sweep, camera flash, black bars, slow zoom, name letter by letter
+      const box = el('div', undefined, 'spotlight'), fig = el('figure', undefined, 'sp-fig'), zoom = el('div', undefined, 'sp-zoom'), name = el('div', undefined, 'sp-name');
+      zoom.append(media(n, true)); fig.append(zoom);
+      let k = 0;                                   // letters appear one by one, but a word never breaks in the middle
+      n.name.split(' ').forEach((word, wi) => { const w = el('span', undefined, 'sp-w'); [...word].forEach((ch) => { const sp = el('span', ch); sp.style.animationDelay = (0.5 + (k++) * 0.05) + 's'; w.append(sp); }); if (wi) name.append(' '); name.append(w); });
+      fig.append(name); if (n.tag) fig.append(el('div', n.tag, 'sp-tag'));
+      box.append(el('div', undefined, 'beam'), el('div', undefined, 'bar t'), el('div', undefined, 'bar b'), el('div', undefined, 'flash'), fig, el('div', `${st.cat.name}   ${i + 1} / ${N.length}`, 'sp-count'));
+      return box;
+    };
+    const tick = () => {
+      const t = Date.now() + (S._skew || 0) - st.startedAt - LEAD, idx = t < 0 ? -1 : Math.floor(t / st.dur);
+      if (idx === shown) return; shown = idx;
+      if (idx < 0) { const d = el('div', undefined, 'sp-open'); d.append(el('p', 'The nominees for'), el('h1', st.cat.name)); holder.replaceChildren(d); }
+      else if (idx < N.length) { holder.replaceChildren(spot(N[idx], idx)); if (hooks.onSpot) hooks.onSpot(idx, N[idx]); }
+      else { holder.replaceChildren(lineup()); clearInterval(iv); }
+    };
+    const iv = setInterval(tick, 150); tick(); stop(() => clearInterval(iv)); add(holder);
   } else if (T === 'envelope') {
     add(el('h2', st.cat.name), el('p', 'And the winner is...'));
     const e = el('div', undefined, 'env'); e.innerHTML = '<svg viewBox="0 0 120 84" fill="none" stroke="#e8cf9a" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="112" height="76" rx="4" fill="#1f0a0c"/><path d="M4 8 L60 50 L116 8"/><circle cx="60" cy="50" r="9" fill="#b3252b"/></svg>'; add(e);   // fixed markup

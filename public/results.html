@@ -23,10 +23,12 @@
 <div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div>
 <main id="main"></main>
 <script src="rate.js"></script>
+<script src="meet.js"></script>
 <script>
 const main = document.getElementById('main');
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 let timer, shown = false;
+const meetNode = renderMeet('Meet the boys');    // the cards written in the admin panel; shown before AND after the results
 
 // While locked, ask the server every 15 seconds. The moment the admin reveals, the curtains open by themselves.
 async function check() {
@@ -34,7 +36,7 @@ async function check() {
   if (!d.revealed) {
     const p = el('section', undefined, 'panel entry');
     p.append(el('h1', "The winners"), el('p', "Results open at the ceremony on November 30. This page opens by itself when they are revealed."));
-    return main.replaceChildren(p);
+    return main.replaceChildren(p, meetNode);
   }
   if (shown) return; shown = true; clearInterval(timer);
   render(d); document.body.classList.add('reveal', 'open');   // curtains part in front of the winners page
@@ -125,7 +127,7 @@ function render(d) {
   const wrap = el('section'); // NEW: the teaser for next year's event. Shown at the very bottom, after the winners and the rating box.
   const nx = el('section', undefined, 'nx'), nxLink = el('a', 'Next event', 'next'); nxLink.href = '/boysdor.html';
   nx.append(el('p', 'That was 2026.'), el('p', 'The night is over. Or is it?', 'nxq'), nxLink);
-  wrap.append(el('h2', 'And the winners are'), box, list, makeRater('ceremony', 'How was the award ceremony?'), nx);
+  wrap.append(el('h2', 'And the winners are'), box, list, makeRater('ceremony', 'How was the award ceremony?'), meetNode, nx);
   main.replaceChildren(wrap);
 }
 check(); timer = setInterval(check, 15000);
